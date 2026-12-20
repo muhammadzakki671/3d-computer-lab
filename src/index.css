@@ -1,0 +1,209 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #0b0f17;
+    color: #f1f5f9;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  :focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Opening Logo Intro & 3D Emblem Transitions (compositor-only) */
+@keyframes logo-emblem-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.68) translateY(18px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes logo-orbit-spin {
+  0% {
+    opacity: 0;
+    transform: scale(0.8) rotate(-25deg);
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.45;
+    transform: scale(1.08) rotate(12deg);
+  }
+}
+
+@keyframes logo-stroke-draw {
+  0% {
+    stroke-dasharray: 180;
+    stroke-dashoffset: 180;
+  }
+  100% {
+    stroke-dasharray: 180;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes logo-slide-up {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes logo-bar-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes logo-part-settle {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.logo-intro-emblem {
+  animation: logo-emblem-enter 950ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.logo-orbit-ring {
+  animation: logo-orbit-spin 1600ms cubic-bezier(0.16, 1, 0.3, 1) 150ms both;
+}
+
+.logo-intro-title {
+  animation: logo-slide-up 700ms cubic-bezier(0.16, 1, 0.3, 1) 420ms both;
+}
+
+.logo-intro-subtitle {
+  animation: logo-slide-up 650ms cubic-bezier(0.16, 1, 0.3, 1) 620ms both;
+}
+
+.logo-intro-caption {
+  animation: logo-slide-up 600ms cubic-bezier(0.16, 1, 0.3, 1) 780ms both;
+}
+
+.logo-intro-bar {
+  animation: logo-slide-up 500ms cubic-bezier(0.16, 1, 0.3, 1) 750ms both;
+}
+
+.logo-intro-bar-fill {
+  transform-origin: left center;
+  animation: logo-bar-progress 1400ms cubic-bezier(0.16, 1, 0.3, 1) 800ms both;
+}
+
+.logo-draw-stroke {
+  animation: logo-stroke-draw 1150ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
+}
+
+.logo-part-monitor {
+  transform-origin: 24px 30px;
+  animation: logo-part-settle 850ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+
+.logo-part-tower {
+  transform-origin: 48px 32px;
+  animation: logo-part-settle 850ms cubic-bezier(0.16, 1, 0.3, 1) 340ms both;
+}
+
+.logo-core-pulse {
+  transform-origin: 24px 28px;
+  animation: logo-part-settle 900ms cubic-bezier(0.16, 1, 0.3, 1) 520ms both;
+}
+
+/* Custom hairline range slider for 3D controls */
+input[type="range"].lab-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.28);
+  cursor: pointer;
+}
+
+input[type="range"].lab-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #38bdf8;
+  border: 2px solid #0f172a;
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.5);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].lab-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+
+input[type="range"].lab-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #38bdf8;
+  border: 2px solid #0f172a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

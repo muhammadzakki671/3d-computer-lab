@@ -1,0 +1,101 @@
+{
+  "entities": {
+    "VisitEvent": {
+      "title": "VisitEvent",
+      "description": "Anonymous visitor session and 3D component view event for traffic analytics.",
+      "type": "object",
+      "properties": {
+        "eventType": {
+          "type": "string",
+          "enum": ["visit", "part_view", "solo_view"],
+          "description": "Type of educational interaction."
+        },
+        "partId": {
+          "type": "string",
+          "enum": [
+            "system",
+            "motherboard",
+            "cpu",
+            "cooler",
+            "ram",
+            "gpu",
+            "ssd",
+            "hdd",
+            "psu",
+            "peripherals"
+          ],
+          "description": "Computer component inspected."
+        },
+        "dayKey": {
+          "type": "string",
+          "maxLength": 10,
+          "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$",
+          "description": "UTC date string YYYY-MM-DD."
+        },
+        "sessionHash": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Random non-PII per-browser-session identifier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of event."
+        }
+      },
+      "required": ["eventType", "partId", "dayKey", "sessionHash", "createdAt"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Owner-managed educational banner and default featured part.",
+      "type": "object",
+      "properties": {
+        "announcement": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Short educational message from Muhammad Zakki."
+        },
+        "featuredPart": {
+          "type": "string",
+          "enum": [
+            "system",
+            "motherboard",
+            "cpu",
+            "cooler",
+            "ram",
+            "gpu",
+            "ssd",
+            "hdd",
+            "psu",
+            "peripherals"
+          ],
+          "description": "Default highlighted part."
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120,
+          "description": "Verified owner email."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["announcement", "featuredPart", "ownerEmail", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/visit_events/{eventId}": {
+      "schema": { "$ref": "#/entities/VisitEvent" },
+      "description": "Write-only for visitors, read/delete strictly restricted to Muhammad Zakki."
+    },
+    "/site_config/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Publicly readable educational site notice; writable strictly by Muhammad Zakki."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "3D Computer Lab",
+  "description": "Interactive 3D computer hardware lab with smooth 3D diagrams of every computer part and its inner workings, made by Muhammad Zakki for educational purposes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

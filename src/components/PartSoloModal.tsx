@@ -9,11 +9,13 @@ import {
   Pause,
   Play,
   RotateCw,
+  Tag,
   X,
 } from 'lucide-react';
 import { COMPUTER_PARTS, PARTS_BY_ID, PartId } from '../data/computerParts';
 import { buildStandalonePart } from '../three/standalonePartBuilder';
 import { createProceduralTextures } from '../three/proceduralTextures';
+import { LabelDomSlot, projectDiagramLabels } from '../three/labelProjector';
 
 interface PartSoloModalProps {
   partId: PartId | null;
@@ -32,9 +34,14 @@ export const PartSoloModal: React.FC<PartSoloModalProps> = ({
   const [explode, setExplode] = useState(0.25);
   const [autoRotate, setAutoRotate] = useState(true);
   const [paused, setPaused] = useState(false);
+  const [showLabels, setShowLabels] = useState(true);
+  const [labelDefs, setLabelDefs] = useState<
+    { id: string; label: string; color: string }[]
+  >([]);
+  const labelSlotsRef = useRef<LabelDomSlot[]>([]);
 
-  const liveRef = useRef({ explode, autoRotate, paused });
-  liveRef.current = { explode, autoRotate, paused };
+  const liveRef = useRef({ explode, autoRotate, paused, showLabels });
+  liveRef.current = { explode, autoRotate, paused, showLabels };
 
   // Close on Escape
   useEffect(() => {
@@ -72,9 +79,10 @@ export const PartSoloModal: React.FC<PartSoloModalProps> = ({
     });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.22;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const w = container.clientWidth || 640;
     const h = container.clientHeight || 480;
@@ -108,19 +116,35 @@ export const PartSoloModal: React.FC<PartSoloModalProps> = ({
     controls.target.set(0, 0, 0);
     controls.update();
 
-    // 3-Point Warm/Cool Studio Rig
-    const hemi = new THREE.HemisphereLight(0x93c5fd, 0x090e17, 0.78);
-    const key = new THREE.DirectionalLight(0xfff4e6, 2.25);
+    // Studio 3-Point + Soft Fill Rig for crisp HD reflections
+    const hemi = new THREE.HemisphereLight(0xbae6fd, 0x090e17, 0.85);
+    const key = new THREE.DirectionalLight(0xfff7ed, 2.4);
     key.position.set(4.5, 6.0, 5.0);
-    const rim = new THREE.DirectionalLight(0x38bdf8, 1.25);
+    key.castShadow = !isSoftwareGl;
+    key.shadow.mapSize.set(2048, 2048);
+    const rim = new THREE.DirectionalLight(0x38bdf8, 1.35);
     rim.position.set(-4.5, 3.5, -4.5);
-    scene.add(hemi, key, rim);
+    const fill = new THREE.DirectionalLight(0xe0f2fe, 0.65);
+    fill.position.set(-3.0, 1.5, 5.0);
+    scene.add(hemi, key, rim, fill);
 
     const textures = createProceduralTextures(
-      isSoftwareGl ? 1 : Math.min(4, renderer.capabilities.getMaxAnisotropy())
+      isSoftwareGl ? 1 : renderer.capabilities.getMaxAnisotropy()
     );
     const rig = buildStandalonePart(partId, textures, isSoftwareGl);
     scene.add(rig.root);
+    labelSlotsRef.current = rig.labelAnchors.map(() => ({
+      badge: null,
+      dot: null,
+      line: null,
+    }));
+    setLabelDefs(
+      rig.labelAnchors.map((a) => ({
+        id: a.id,
+        label: a.label,
+        color: a.color,
+      }))
+    );
 
     // Subtle studio turntable ring beneath part
     const ringGeo = new THREE.RingGeometry(1.45, 1.5, 64);
@@ -184,6 +208,18 @@ export const PartSoloModal: React.FC<PartSoloModalProps> = ({
 
       rig.update(elapsed, dt, state.explode, state.paused || reducedMotion);
       renderer.render(scene, camera);
+
+      const stageW = mountRef.current?.clientWidth || 0;
+      const stageH = mountRef.current?.clientHeight || 0;
+      projectDiagramLabels(
+        rig.labelAnchors,
+        labelSlotsRef.current,
+        camera,
+        stageW,
+        stageH,
+        state.showLabels,
+        -16
+      );
 
       if (isSoftwareGl) {
         afterDraw(tick);
@@ -306,8 +342,67 @@ export const PartSoloModal: React.FC<PartSoloModalProps> = ({
         {/* Body: Standalone 3D Stage (Left) + Sub-Components & Workings (Right) */}
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12">
           {/* 3D Canvas Stage */}
-          <div className="lg:col-span-7 relative min-h-[300px] bg-[#090e17] border-b lg:border-b-0 lg:border-r border-slate-800">
+          <div className="lg:col-span-7 relative min-h-[300px] bg-[#090e17] border-b lg:border-b-0 lg:border-r border-slate-800 overflow-hidden">
             <div ref={mountRef} className="w-full h-full" />
+
+            {/* Crisp 3D-Projected Sub-Part Name Labels & Leader Lines */}
+            <svg
+              className="absolute inset-0 w-full h-full pointer-events-none z-10"
+              aria-hidden="true"
+            >
+              {labelDefs.map((item, idx) => (
+                <g key={item.id}>
+                  <line
+                    ref={(el) => {
+                      if (!labelSlotsRef.current[idx]) {
+                        labelSlotsRef.current[idx] = { badge: null, dot: null, line: null };
+                      }
+                      labelSlotsRef.current[idx].line = el;
+                    }}
+                    stroke={item.color}
+                    strokeWidth={1.15}
+                    strokeDasharray="2 2"
+                    style={{ opacity: 0, transition: 'opacity 150ms ease' }}
+                  />
+                  <circle
+                    ref={(el) => {
+                      if (!labelSlotsRef.current[idx]) {
+                        labelSlotsRef.current[idx] = { badge: null, dot: null, line: null };
+                      }
+                      labelSlotsRef.current[idx].dot = el;
+                    }}
+                    r={3.2}
+                    fill={item.color}
+                    stroke="#090e17"
+                    strokeWidth={1.2}
+                    style={{ opacity: 0, transition: 'opacity 150ms ease' }}
+                  />
+                </g>
+              ))}
+            </svg>
+
+            <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
+              {labelDefs.map((item, idx) => (
+                <div
+                  key={item.id}
+                  ref={(el) => {
+                    if (!labelSlotsRef.current[idx]) {
+                      labelSlotsRef.current[idx] = { badge: null, dot: null, line: null };
+                    }
+                    labelSlotsRef.current[idx].badge = el;
+                  }}
+                  style={{ opacity: 0, left: 0, top: 0 }}
+                  className="absolute will-change-transform px-1.5 py-0.5 rounded border border-slate-700/85 bg-[#090e17]/92 text-[10px] font-medium leading-tight text-slate-100 whitespace-nowrap"
+                >
+                  <span
+                    className="inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle"
+                    style={{ backgroundColor: item.color }}
+                    aria-hidden="true"
+                  />
+                  {item.label}
+                </div>
+              ))}
+            </div>
 
             {/* Bottom Controls inside Solo 3D Stage */}
             <div className="absolute bottom-3 left-3 right-3 rounded-xl border border-slate-700/80 bg-[#0e1420]/95 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
@@ -336,6 +431,19 @@ export const PartSoloModal: React.FC<PartSoloModalProps> = ({
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
+                  onClick={() => setShowLabels((l) => !l)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
+                    showLabels
+                      ? 'border-sky-500/70 bg-sky-500/15 text-sky-300'
+                      : 'border-slate-700 bg-slate-800/70 text-slate-300'
+                  }`}
+                  title="Show or hide sub-part names inside the 3D diagram"
+                >
+                  <Tag className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Labels</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setAutoRotate((r) => !r)}
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
                     autoRotate
@@ -362,23 +470,47 @@ export const PartSoloModal: React.FC<PartSoloModalProps> = ({
             </div>
           </div>
 
-          {/* Educational Breakdown Panel */}
+          {/* Simple Bullet-Point Function & Working Panel */}
           <div className="lg:col-span-5 p-5 overflow-y-auto space-y-5 bg-[#0b0f17]">
             <div>
-              <h3 className="text-xs font-mono font-semibold text-slate-400">
-                Component Overview
+              <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-slate-400">
+                Function Introduction
               </h3>
-              <p className="mt-2 text-sm text-slate-200 leading-relaxed">{part.overview}</p>
+              <ul className="mt-2.5 space-y-2 text-sm text-slate-200 leading-relaxed">
+                <li className="flex items-start gap-2">
+                  <span
+                    className="w-1.5 h-1.5 rounded-full mt-2 shrink-0"
+                    style={{ backgroundColor: part.accentHex }}
+                    aria-hidden="true"
+                  />
+                  <span>{part.tagline}</span>
+                </li>
+                {part.specs.map((s) => (
+                  <li key={s.label} className="flex items-start gap-2 text-slate-300">
+                    <span
+                      className="w-1.5 h-1.5 rounded-full mt-2 shrink-0 bg-slate-500"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      <strong className="text-white font-medium">{s.label}:</strong>{' '}
+                      <span className="font-mono text-xs text-slate-200">{s.value}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             <div className="pt-4 border-t border-slate-800/80">
-              <h3 className="text-xs font-mono font-semibold text-slate-400">
+              <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-slate-400">
                 How It Works
               </h3>
               <ol className="mt-2.5 space-y-2.5">
                 {part.howItWorks.map((step, i) => (
                   <li key={i} className="flex items-start gap-2.5 text-sm text-slate-300">
-                    <span className="font-mono text-xs text-sky-400 tabular-nums mt-0.5 shrink-0">
+                    <span
+                      className="font-mono text-xs font-semibold tabular-nums mt-0.5 shrink-0"
+                      style={{ color: part.accentHex }}
+                    >
                       0{i + 1}.
                     </span>
                     <span className="leading-relaxed">{step}</span>
@@ -388,28 +520,17 @@ export const PartSoloModal: React.FC<PartSoloModalProps> = ({
             </div>
 
             <div className="pt-4 border-t border-slate-800/80">
-              <h3 className="text-xs font-mono font-semibold text-slate-400">
-                3D Exploded Sub-Parts
+              <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-slate-400">
+                Sub-Parts Shown in 3D
               </h3>
-              <dl className="mt-2.5 space-y-2.5">
+              <ul className="mt-2.5 space-y-2">
                 {part.subparts.map((sub) => (
-                  <div key={sub.name}>
-                    <dt className="text-xs font-semibold text-white">{sub.name}</dt>
-                    <dd className="text-xs text-slate-400 mt-0.5 leading-snug">{sub.function}</dd>
-                  </div>
+                  <li key={sub.name} className="text-xs text-slate-300 leading-snug">
+                    <strong className="text-white font-semibold">{sub.name}:</strong>{' '}
+                    {sub.function}
+                  </li>
                 ))}
-              </dl>
-            </div>
-
-            <div className="pt-4 border-t border-slate-800/80 grid grid-cols-2 gap-3">
-              {part.specs.map((s) => (
-                <div key={s.label}>
-                  <div className="text-[11px] text-slate-400">{s.label}</div>
-                  <div className="font-mono text-xs font-medium text-slate-100 tabular-nums mt-0.5">
-                    {s.value}
-                  </div>
-                </div>
-              ))}
+              </ul>
             </div>
           </div>
         </div>

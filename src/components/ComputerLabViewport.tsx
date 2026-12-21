@@ -7,16 +7,27 @@ import {
   BarChart3,
   Box,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ChevronUp,
+  CircuitBoard,
+  Cpu,
+  Database,
   Eye,
   EyeOff,
+  Fan,
+  HardDrive,
   Layers,
+  List,
   Lock,
+  MemoryStick,
+  Monitor,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pause,
   Play,
   RotateCcw,
+  Tag,
+  Tv,
+  Zap,
 } from 'lucide-react';
 import {
   COMPUTER_PARTS,
@@ -27,6 +38,7 @@ import {
 } from '../data/computerParts';
 import { buildComputerRig, ComputerRig } from '../three/computerBuilder';
 import { createProceduralTextures } from '../three/proceduralTextures';
+import { LabelDomSlot, projectDiagramLabels } from '../three/labelProjector';
 
 interface ComputerLabViewportProps {
   selectedPart: PartId;
@@ -65,11 +77,30 @@ export const ComputerLabViewport: React.FC<ComputerLabViewportProps> = ({
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [dockCollapsed, setDockCollapsed] = useState(false);
-  const [infoCollapsed, setInfoCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [showLabels, setShowLabels] = useState(true);
+  const [labelDefs, setLabelDefs] = useState<
+    { id: string; label: string; color: string; partId?: PartId }[]
+  >([]);
+  const labelSlotsRef = useRef<LabelDomSlot[]>([]);
   const [hoveredPart, setHoveredPart] = useState<PartId | null>(null);
   const [contextLost, setContextLost] = useState(false);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
+
+  const PART_ICONS: Record<PartId, React.ComponentType<{ className?: string }>> = {
+    system: Monitor,
+    motherboard: CircuitBoard,
+    cpu: Cpu,
+    cooler: Fan,
+    ram: MemoryStick,
+    gpu: Tv,
+    ssd: Database,
+    hdd: HardDrive,
+    psu: Zap,
+    peripherals: Box,
+  };
 
   // Mutable ref holding live React props so WebGL scene never tears down on UI updates
   const liveStateRef = useRef({
@@ -79,6 +110,7 @@ export const ComputerLabViewport: React.FC<ComputerLabViewportProps> = ({
     showGlass,
     cpuCutaway,
     paused,
+    showLabels,
     hoveredPart,
   });
   liveStateRef.current = {
@@ -88,6 +120,7 @@ export const ComputerLabViewport: React.FC<ComputerLabViewportProps> = ({
     showGlass,
     cpuCutaway,
     paused,
+    showLabels,
     hoveredPart,
   };
 
@@ -161,7 +194,7 @@ export const ComputerLabViewport: React.FC<ComputerLabViewportProps> = ({
     });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.2;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -215,42 +248,59 @@ export const ComputerLabViewport: React.FC<ComputerLabViewportProps> = ({
     };
     controls.addEventListener('start', onControlStart);
 
-    // 3-Point Warm/Cool Studio Lighting + Studio Softboxes
-    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0b0f17, 0.72);
+    // Studio 3-Point Warm/Cool + Soft Fill Lighting for crisp HD contrast
+    const hemiLight = new THREE.HemisphereLight(0xbae6fd, 0x0b0f17, 0.8);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.2);
+    const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.35);
     keyLight.position.set(5.5, 7.5, 6.0);
     keyLight.castShadow = !isSoftwareGl;
-    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.mapSize.set(2048, 2048);
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 22;
     keyLight.shadow.camera.left = -6;
     keyLight.shadow.camera.right = 6;
     keyLight.shadow.camera.top = 6;
     keyLight.shadow.camera.bottom = -6;
-    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.bias = -0.0004;
     keyLight.shadow.normalBias = 0.02;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.15);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.3);
     rimLight.position.set(-5.0, 4.5, -5.5);
     scene.add(rimLight);
 
+    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.65);
+    fillLight.position.set(-3.5, 2.5, 5.5);
+    scene.add(fillLight);
+
     if (!isSoftwareGl) {
       RectAreaLightUniformsLib.init();
-      const softboxTop = new THREE.RectAreaLight(0xe0f2fe, 2.0, 5.5, 2.5);
+      const softboxTop = new THREE.RectAreaLight(0xe0f2fe, 2.2, 5.5, 2.5);
       softboxTop.position.set(0.5, 4.2, 1.2);
       softboxTop.lookAt(0.5, 0, 0);
       scene.add(softboxTop);
     }
 
     const textures = createProceduralTextures(
-      isSoftwareGl ? 1 : Math.min(4, renderer.capabilities.getMaxAnisotropy())
+      isSoftwareGl ? 1 : renderer.capabilities.getMaxAnisotropy()
     );
     const rig = buildComputerRig(textures, isSoftwareGl);
     rigRef.current = rig;
     scene.add(rig.root);
+    labelSlotsRef.current = rig.labelAnchors.map(() => ({
+      badge: null,
+      dot: null,
+      line: null,
+    }));
+    setLabelDefs(
+      rig.labelAnchors.map((a) => ({
+        id: a.id,
+        label: a.label,
+        color: a.color,
+        partId: a.partId,
+      }))
+    );
 
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
@@ -385,6 +435,18 @@ export const ComputerLabViewport: React.FC<ComputerLabViewportProps> = ({
 
       renderer.render(scene, camera);
 
+      const stageW = mountRef.current?.clientWidth || 0;
+      const stageH = mountRef.current?.clientHeight || 0;
+      projectDiagramLabels(
+        rig.labelAnchors,
+        labelSlotsRef.current,
+        camera,
+        stageW,
+        stageH,
+        s.showLabels,
+        -18
+      );
+
       if (isSoftwareGl) {
         afterDraw(tick);
       } else {
@@ -421,16 +483,6 @@ export const ComputerLabViewport: React.FC<ComputerLabViewportProps> = ({
     };
   }, []);
 
-  const currentPart = PARTS_BY_ID[selectedPart];
-  const currentIndex = COMPUTER_PARTS.findIndex((p) => p.id === selectedPart);
-
-  const handleStepPart = (dir: -1 | 1) => {
-    const nextIdx = (currentIndex + dir + COMPUTER_PARTS.length) % COMPUTER_PARTS.length;
-    const nextPart = COMPUTER_PARTS[nextIdx];
-    onSelectPart(nextPart.id);
-    onChangeFlowMode(nextPart.recommendedFlow);
-  };
-
   const handleResetView = () => {
     onSelectPart('system');
     onChangeExplode(0);
@@ -455,6 +507,12 @@ export const ComputerLabViewport: React.FC<ComputerLabViewportProps> = ({
               ? siteAnnouncement
               : 'Interactive 3D Hardware & System Workings Lab'}
           </span>
+          {tourActive && (
+            <>
+              <span className="text-slate-600" aria-hidden="true">·</span>
+              <span className="text-amber-400 font-medium">Guided Tour Active</span>
+            </>
+          )}
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -487,10 +545,253 @@ export const ComputerLabViewport: React.FC<ComputerLabViewportProps> = ({
         </div>
       </div>
 
-      {/* Main Interactive 3D Stage Wrapper */}
-      <div className="relative flex-1 min-h-0 w-full">
-        {/* Dedicated WebGL Mount Container (never contains React overlays) */}
-        <div ref={mountRef} className="w-full h-full" />
+      {/* Main Interactive 3D Stage Row (Left Shortcut Rail + WebGL Canvas) */}
+      <div className="relative flex-1 min-h-0 w-full flex">
+        {/* Desktop Left-Side Quick Shortcut Rail */}
+        <aside
+          aria-label="Component quick shortcuts"
+          className={`hidden md:flex shrink-0 flex-col bg-[#0d121c] border-r border-slate-800/80 z-20 transition-[width] duration-200 ease-out ${
+            sidebarCollapsed ? 'w-[54px]' : 'w-[188px]'
+          }`}
+        >
+          <div className="shrink-0 px-2.5 py-2.5 border-b border-slate-800/80 flex items-center justify-between gap-2">
+            {!sidebarCollapsed && (
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 truncate pl-1">
+                Quick Access
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((v) => !v)}
+              className={`p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer ${
+                sidebarCollapsed ? 'mx-auto' : ''
+              }`}
+              title={sidebarCollapsed ? 'Expand component shortcuts' : 'Collapse component shortcuts'}
+              aria-label={sidebarCollapsed ? 'Expand component shortcuts' : 'Collapse component shortcuts'}
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+
+          <nav className="flex-1 overflow-y-auto p-1.5 space-y-1">
+            {COMPUTER_PARTS.map((part) => {
+              const Icon = PART_ICONS[part.id];
+              const active = selectedPart === part.id;
+              return (
+                <button
+                  key={part.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectPart(part.id);
+                    onChangeFlowMode(part.recommendedFlow);
+                  }}
+                  onMouseEnter={() => {
+                    rigRef.current?.setHighlight(part.id, selectedPart);
+                  }}
+                  onMouseLeave={() => {
+                    rigRef.current?.setHighlight(liveStateRef.current.hoveredPart, selectedPart);
+                  }}
+                  title={part.name}
+                  aria-current={active ? 'true' : undefined}
+                  className={`group relative w-full flex items-center gap-2.5 rounded-lg text-left transition-colors cursor-pointer ${
+                    sidebarCollapsed ? 'justify-center px-0 py-2.5' : 'px-2.5 py-2'
+                  } ${
+                    active
+                      ? 'bg-slate-800/95 text-white'
+                      : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                  }`}
+                >
+                  {active && (
+                    <span
+                      className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full"
+                      style={{ backgroundColor: part.accentHex }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <Icon
+                    className="w-4 h-4 shrink-0 transition-transform group-hover:scale-105"
+                    aria-hidden="true"
+                  />
+                  {!sidebarCollapsed && (
+                    <span className="text-xs font-medium truncate flex-1">{part.shortName}</span>
+                  )}
+                  {!sidebarCollapsed && active && (
+                    <span
+                      className="w-1.5 h-1.5 rounded-full shrink-0"
+                      style={{ backgroundColor: part.accentHex }}
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {!sidebarCollapsed && (
+            <div className="shrink-0 p-2 border-t border-slate-800/80">
+              <button
+                type="button"
+                onClick={() =>
+                  onOpenSoloPart(selectedPart === 'system' ? 'motherboard' : selectedPart)
+                }
+                className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-medium transition-colors cursor-pointer"
+              >
+                <Box className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">Separate 3D View</span>
+              </button>
+            </div>
+          )}
+        </aside>
+
+        {/* Mobile Left-Side Shortcut Drawer Toggle & Panel */}
+        <div className="md:hidden absolute left-2 top-1/2 -translate-y-1/2 z-30 flex items-start gap-1.5 pointer-events-none">
+          {mobileMenuOpen ? (
+            <div className="pointer-events-auto w-[184px] max-h-[65vh] rounded-xl border border-slate-700/90 bg-[#0e1420]/96 shadow-2xl flex flex-col overflow-hidden">
+              <div className="px-3 py-2 border-b border-slate-800 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                  Parts
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="p-1 rounded text-slate-400 hover:text-white cursor-pointer"
+                  aria-label="Close component shortcuts"
+                >
+                  <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+              <nav className="overflow-y-auto p-1.5 space-y-1">
+                {COMPUTER_PARTS.map((part) => {
+                  const Icon = PART_ICONS[part.id];
+                  const active = selectedPart === part.id;
+                  return (
+                    <button
+                      key={part.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectPart(part.id);
+                        onChangeFlowMode(part.recommendedFlow);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-left transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-slate-800 text-white border border-slate-700'
+                          : 'text-slate-300 hover:bg-slate-800/70'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate flex-1">{part.shortName}</span>
+                      {active && (
+                        <span
+                          className="w-1.5 h-1.5 rounded-full shrink-0"
+                          style={{ backgroundColor: part.accentHex }}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="pointer-events-auto inline-flex items-center gap-1 px-2.5 py-2 rounded-r-lg border border-l-0 border-slate-700/90 bg-[#0e1420]/95 text-slate-200 text-xs font-medium shadow-lg cursor-pointer"
+              aria-label="Open component shortcuts"
+            >
+              <List className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+              <span>Parts</span>
+            </button>
+          )}
+        </div>
+
+        {/* WebGL Canvas Wrapper */}
+        <div className="relative flex-1 min-w-0 min-h-0 h-full overflow-hidden">
+          {/* Dedicated WebGL Mount Container (never contains React overlays) */}
+          <div ref={mountRef} className="w-full h-full" />
+
+          {/* Crisp 3D-Projected Diagram Labels & Leader Lines (zero backdrop-filter) */}
+          <svg
+            className="absolute inset-0 w-full h-full pointer-events-none z-10"
+            aria-hidden="true"
+          >
+            {labelDefs.map((item, idx) => (
+              <g key={item.id}>
+                <line
+                  ref={(el) => {
+                    if (!labelSlotsRef.current[idx]) {
+                      labelSlotsRef.current[idx] = { badge: null, dot: null, line: null };
+                    }
+                    labelSlotsRef.current[idx].line = el;
+                  }}
+                  stroke={item.color}
+                  strokeWidth={1.15}
+                  strokeDasharray="2 2"
+                  style={{ opacity: 0, transition: 'opacity 150ms ease' }}
+                />
+                <circle
+                  ref={(el) => {
+                    if (!labelSlotsRef.current[idx]) {
+                      labelSlotsRef.current[idx] = { badge: null, dot: null, line: null };
+                    }
+                    labelSlotsRef.current[idx].dot = el;
+                  }}
+                  r={3.2}
+                  fill={item.color}
+                  stroke="#090e17"
+                  strokeWidth={1.2}
+                  style={{ opacity: 0, transition: 'opacity 150ms ease' }}
+                />
+              </g>
+            ))}
+          </svg>
+
+          <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
+            {labelDefs.map((item, idx) => {
+              const isSelected = Boolean(item.partId && selectedPart === item.partId);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  ref={(el) => {
+                    if (!labelSlotsRef.current[idx]) {
+                      labelSlotsRef.current[idx] = { badge: null, dot: null, line: null };
+                    }
+                    labelSlotsRef.current[idx].badge = el;
+                  }}
+                  onClick={() => {
+                    if (item.partId) {
+                      onSelectPart(item.partId);
+                      onChangeFlowMode(PARTS_BY_ID[item.partId].recommendedFlow);
+                    }
+                  }}
+                  style={{
+                    opacity: 0,
+                    left: 0,
+                    top: 0,
+                    borderColor: isSelected ? item.color : undefined,
+                  }}
+                  className={`absolute will-change-transform px-1.5 py-0.5 rounded border text-[10px] font-medium leading-tight whitespace-nowrap cursor-pointer transition-colors ${
+                    isSelected
+                      ? 'bg-[#0b1322] text-white shadow-md'
+                      : 'bg-[#090e17]/90 border-slate-700/80 text-slate-200 hover:text-white hover:border-slate-500'
+                  }`}
+                >
+                  <span
+                    className="inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle"
+                    style={{ backgroundColor: item.color }}
+                    aria-hidden="true"
+                  />
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
 
       {/* WebGL Unavailable or Context Lost Fallback */}
       {(webglUnavailable || contextLost) && (
@@ -514,120 +815,14 @@ export const ComputerLabViewport: React.FC<ComputerLabViewportProps> = ({
         </div>
       )}
 
-      {/* Top-Left Compact Active Part Inspector (solid dark surface, zero backdrop-filter over WebGL) */}
-      {!dockCollapsed && (
-        <div className="absolute top-4 left-4 z-20 max-w-[360px] w-[calc(100vw-2rem)] sm:w-auto pointer-events-auto">
-          <div className="rounded-xl border border-slate-700/80 bg-[#0e1420]/95 shadow-2xl overflow-hidden">
-            <div className="px-4 py-3 flex items-center justify-between gap-3 border-b border-slate-800/80">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                  <span style={{ color: currentPart.accentHex }} className="font-medium">
-                    {currentPart.category}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span className="tabular-nums">
-                    {currentIndex + 1} / {COMPUTER_PARTS.length}
-                  </span>
-                  {tourActive && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="text-amber-400 font-medium">Guided Tour</span>
-                    </>
-                  )}
-                </div>
-                <h1 className="font-display text-base sm:text-lg font-semibold text-white truncate mt-0.5">
-                  {currentPart.name}
-                </h1>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setInfoCollapsed((v) => !v)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
-                aria-label={infoCollapsed ? 'Expand part details' : 'Minimize part details'}
-              >
-                {infoCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
-              </button>
-            </div>
-
-            {!infoCollapsed && (
-              <div className="px-4 py-3 space-y-3">
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  {currentPart.tagline}
-                </p>
-
-                {/* Key Specs Grid (tabular numerals) */}
-                <div className="grid grid-cols-2 gap-x-3 gap-y-2 pt-2 border-t border-slate-800/80">
-                  {currentPart.specs.slice(0, 4).map((spec) => (
-                    <div key={spec.label} className="min-w-0">
-                      <div className="text-[11px] text-slate-400 truncate">{spec.label}</div>
-                      <div className="font-mono text-xs font-medium text-slate-100 tabular-nums truncate">
-                        {spec.value}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Prev / Next Part Stepper + Separate 3D + Full Diagram Jump */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleStepPart(-1)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs font-medium text-slate-200 transition-colors cursor-pointer"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Prev</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleStepPart(1)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs font-medium text-slate-200 transition-colors cursor-pointer"
-                    >
-                      <span>Next</span>
-                      <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenSoloPart(currentPart.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-xs font-semibold text-slate-950 transition-colors cursor-pointer whitespace-nowrap"
-                    >
-                      <Box className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Separate 3D</span>
-                    </button>
-                  </div>
-                  <a
-                    href={`#part-${currentPart.id === 'system' ? 'motherboard' : currentPart.id}`}
-                    className="text-xs font-medium text-sky-400 hover:text-sky-300 transition-colors whitespace-nowrap"
-                  >
-                    Workings →
-                  </a>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Subtle Hover / Orbit Hint at Top-Right (non-intrusive, static text) */}
-      {!dockCollapsed && (
-        <div className="hidden lg:flex absolute top-4 right-4 z-20 items-center gap-3 px-3 py-1.5 rounded-lg bg-[#0e1420]/90 border border-slate-800 text-xs text-slate-300 pointer-events-none">
-          <span>
-            {hoveredPart && hoveredPart !== 'system'
-              ? `Click to inspect ${PARTS_BY_ID[hoveredPart].shortName}`
-              : 'Drag to orbit · Scroll to zoom · Click any part'}
-          </span>
-        </div>
-      )}
-
-      {/* Collapsible Bottom Control Dock (Unified, Zero Center Viewport Occlusion) */}
+      {/* Minimal Bottom Control Bar (Single Clean Row, No Duplicate Tabs) */}
       <div
-        className={`fixed md:absolute bottom-4 left-1/2 -translate-x-1/2 z-30 w-[min(960px,95vw)] transition-transform duration-200 ease-out ${
+        className={`fixed md:absolute bottom-3 left-1/2 -translate-x-1/2 z-30 w-[min(920px,95%)] transition-transform duration-200 ease-out ${
           dockCollapsed ? 'translate-y-[calc(100%-34px)]' : 'translate-y-0'
         }`}
       >
         {/* Collapse / Expand Handle */}
-        <div className="flex justify-center mb-1.5">
+        <div className="flex justify-center mb-1">
           <button
             type="button"
             onClick={() => setDockCollapsed((v) => !v)}
@@ -647,34 +842,9 @@ export const ComputerLabViewport: React.FC<ComputerLabViewportProps> = ({
           </button>
         </div>
 
-        {/* Main Unified Dock */}
-        <div className="rounded-xl border border-slate-700/80 bg-[#0e1420]/95 p-3 shadow-2xl space-y-2.5">
-          {/* Row 1: Component Focus Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-            {COMPUTER_PARTS.map((part) => {
-              const active = selectedPart === part.id;
-              return (
-                <button
-                  key={part.id}
-                  type="button"
-                  onClick={() => {
-                    onSelectPart(part.id);
-                    onChangeFlowMode(part.recommendedFlow);
-                  }}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    active
-                      ? 'bg-sky-500 text-slate-950 font-semibold'
-                      : 'bg-slate-800/70 text-slate-300 hover:bg-slate-700/80 hover:text-white'
-                  }`}
-                >
-                  {part.shortName}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Row 2: Exploded View Slider, Flow Modes & Toggles */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+        {/* Single-Row Slim Dock */}
+        <div className="rounded-xl border border-slate-700/80 bg-[#0e1420]/95 px-3 py-2 shadow-2xl">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             {/* Exploded Diagram Slider */}
             <div className="flex items-center gap-2.5 min-w-[200px]">
               <Layers className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
@@ -736,6 +906,20 @@ export const ComputerLabViewport: React.FC<ComputerLabViewportProps> = ({
 
               <button
                 type="button"
+                onClick={() => setShowLabels((l) => !l)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors whitespace-nowrap cursor-pointer ${
+                  showLabels
+                    ? 'border-sky-500/70 bg-sky-500/15 text-sky-300'
+                    : 'border-slate-700 bg-slate-800/60 text-slate-300 hover:text-white'
+                }`}
+                title="Show or hide component names inside the 3D diagram"
+              >
+                <Tag className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Labels</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={onToggleGlass}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border border-slate-700 bg-slate-800/60 text-slate-300 hover:text-white transition-colors whitespace-nowrap cursor-pointer"
                 title="Toggle tempered glass side panel"
@@ -783,6 +967,7 @@ export const ComputerLabViewport: React.FC<ComputerLabViewportProps> = ({
               </button>
             </div>
           </div>
+        </div>
         </div>
         </div>
       </div>

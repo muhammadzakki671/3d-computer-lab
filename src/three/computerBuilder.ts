@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FlowMode, PartId } from '../data/computerParts';
 import { ProceduralTextureSet } from './proceduralTextures';
+import { attachLabelAnchor, DiagramLabelAnchor } from './labelProjector';
 
 export interface AnimatedFlowTrack {
   curve: THREE.CatmullRomCurve3;
@@ -23,6 +24,7 @@ export interface ComputerRig {
   cpuCoreGlow: THREE.MeshStandardMaterial;
   gpuCoreGlow: THREE.MeshStandardMaterial;
   clickableMeshes: THREE.Object3D[];
+  labelAnchors: DiagramLabelAnchor[];
   update: (elapsed: number, delta: number, state: RigAnimationState) => void;
   setHighlight: (hoveredPart: PartId | null, selectedPart: PartId) => void;
   dispose: () => void;
@@ -122,6 +124,7 @@ export function buildComputerRig(
 ): ComputerRig {
   const root = new THREE.Group();
   const clickableMeshes: THREE.Object3D[] = [];
+  const labelAnchors: DiagramLabelAnchor[] = [];
   const fans: THREE.Object3D[] = [];
   const explodables: ExplodablePart[] = [];
   const disposables: { geometries: THREE.BufferGeometry[]; materials: THREE.Material[] } = {
@@ -384,6 +387,13 @@ export function buildComputerRig(
   mouseGroup.add(mouseShell, scrollWheel);
 
   tagPartRecursive(peripheralsGroup, 'peripherals', clickableMeshes);
+  labelAnchors.push(
+    attachLabelAnchor(caseFrameGroup, [1.28, 1.0, 0.05], 'intake-fans', 'Intake Fans', '#38BDF8', 'peripherals'),
+    attachLabelAnchor(caseFrameGroup, [-1.14, 1.22, -0.05], 'exhaust-fan', 'Exhaust Fan', '#38BDF8', 'peripherals'),
+    attachLabelAnchor(monitorGroup, [0, 0.56, 0.05], 'monitor', 'Monitor', '#6366F1', 'peripherals'),
+    attachLabelAnchor(keyboardGroup, [0, 0.14, 0], 'keyboard', 'Keyboard', '#6366F1', 'peripherals'),
+    attachLabelAnchor(mouseGroup, [0, 0.14, 0], 'mouse', 'Mouse', '#6366F1', 'peripherals')
+  );
 
   // =========================================================================
   // 2. MOTHERBOARD ('motherboard')
@@ -476,6 +486,9 @@ export function buildComputerRig(
   moboGroup.add(rearIo);
 
   tagPartRecursive(moboGroup, 'motherboard', clickableMeshes);
+  labelAnchors.push(
+    attachLabelAnchor(moboGroup, [0.42, 0.96, 0.08], 'motherboard', 'Motherboard', '#10B981', 'motherboard')
+  );
 
   // =========================================================================
   // 3. CPU ('cpu') with Lift-Open Cutaway Lid & Silicon Die
@@ -545,6 +558,9 @@ export function buildComputerRig(
   cpuGroup.add(cpuIhsLid);
 
   tagPartRecursive(cpuGroup, 'cpu', clickableMeshes);
+  labelAnchors.push(
+    attachLabelAnchor(cpuGroup, [0, 0.2, 0.08], 'cpu', 'CPU (Processor)', '#38BDF8', 'cpu')
+  );
 
   // =========================================================================
   // 4. CPU TOWER COOLER ('cooler')
@@ -606,6 +622,9 @@ export function buildComputerRig(
   fans.push(coolerFan.rotor);
 
   tagPartRecursive(coolerGroup, 'cooler', clickableMeshes);
+  labelAnchors.push(
+    attachLabelAnchor(coolerGroup, [0, 0.36, 0.18], 'cooler', 'CPU Cooler', '#0EA5E9', 'cooler')
+  );
 
   // =========================================================================
   // 5. DUAL-CHANNEL DDR5 RAM ('ram')
@@ -658,6 +677,9 @@ export function buildComputerRig(
   }
 
   tagPartRecursive(ramGroup, 'ram', clickableMeshes);
+  labelAnchors.push(
+    attachLabelAnchor(ramGroup, [0.06, 0.36, 0.08], 'ram', 'RAM Memory', '#F59E0B', 'ram')
+  );
 
   // =========================================================================
   // 6. GPU ('gpu')
@@ -726,6 +748,9 @@ export function buildComputerRig(
   gpuGroup.add(gpuPcie, gpuBracket);
 
   tagPartRecursive(gpuGroup, 'gpu', clickableMeshes);
+  labelAnchors.push(
+    attachLabelAnchor(gpuGroup, [0.44, 0.16, 0.28], 'gpu', 'GPU (Graphics)', '#A855F7', 'gpu')
+  );
 
   // =========================================================================
   // 7. NVMe M.2 SSD ('ssd')
@@ -757,6 +782,9 @@ export function buildComputerRig(
   ssdGroup.add(ssdPcb, ssdFront, ssdPins);
 
   tagPartRecursive(ssdGroup, 'ssd', clickableMeshes);
+  labelAnchors.push(
+    attachLabelAnchor(ssdGroup, [-0.14, 0.14, 0.05], 'ssd', 'NVMe M.2 SSD', '#14B8A6', 'ssd')
+  );
 
   // =========================================================================
   // 8. HARD DISK DRIVE ('hdd') with Spinning Platter & Moving Actuator Arm
@@ -822,6 +850,9 @@ export function buildComputerRig(
   hddGroup.add(hddWindow);
 
   tagPartRecursive(hddGroup, 'hdd', clickableMeshes);
+  labelAnchors.push(
+    attachLabelAnchor(hddGroup, [0, 0.2, 0.18], 'hdd', 'Hard Drive (HDD)', '#FB7185', 'hdd')
+  );
 
   // =========================================================================
   // 9. POWER SUPPLY UNIT ('psu')
@@ -866,6 +897,9 @@ export function buildComputerRig(
   psuGroup.add(acSocket, rockerSwitch);
 
   tagPartRecursive(psuGroup, 'psu', clickableMeshes);
+  labelAnchors.push(
+    attachLabelAnchor(psuGroup, [-0.1, 0.32, 0.3], 'psu', 'Power Supply (PSU)', '#F97316', 'psu')
+  );
 
   // =========================================================================
   // 10. ANIMATED DATA BUS, POWER RAILS & THERMAL AIRFLOW TRACKS
@@ -1196,6 +1230,7 @@ export function buildComputerRig(
     cpuCoreGlow,
     gpuCoreGlow,
     clickableMeshes,
+    labelAnchors,
     update,
     setHighlight,
     dispose,

@@ -16,6 +16,9 @@ function makeCanvasTexture(
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = maxAnisotropy;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
   return texture;
 }
@@ -137,18 +140,18 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   );
 
   const cpuIhs = makeCanvasTexture(
-    512,
-    512,
+    1024,
+    1024,
     (ctx, w, h) => {
       const grad = ctx.createLinearGradient(0, 0, w, h);
       grad.addColorStop(0, '#cfd8e3');
-      grad.addColorStop(0.5, '#eef2f6');
+      grad.addColorStop(0.5, '#f1f5f9');
       grad.addColorStop(1, '#aeb9c7');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle brushed nickel horizontal lines
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.05)';
+      // Fine brushed nickel horizontal lines
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.045)';
       ctx.lineWidth = 1;
       for (let y = 0; y < h; y += 3) {
         ctx.beginPath();
@@ -157,21 +160,26 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
         ctx.stroke();
       }
 
-      // Laser-etched markings
-      ctx.fillStyle = '#334155';
+      // Crisp chamfer border
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(18, 18, w - 36, h - 36);
+
+      // Laser-etched HD markings
+      ctx.fillStyle = '#1e293b';
       ctx.textAlign = 'center';
-      ctx.font = '700 28px "Outfit", sans-serif';
-      ctx.fillText('3D LAB CORE', w / 2, 185);
-      ctx.font = '500 22px "IBM Plex Mono", monospace';
-      ctx.fillText('64-BIT · 8 CORES', w / 2, 240);
-      ctx.fillText('5.4 GHz · L3 32MB', w / 2, 285);
+      ctx.font = '700 56px "Outfit", sans-serif';
+      ctx.fillText('3D LAB CORE', w / 2, 380);
+      ctx.font = '500 40px "IBM Plex Mono", monospace';
+      ctx.fillText('64-BIT · 8 CORES', w / 2, 480);
+      ctx.fillText('5.4 GHz · L3 32MB', w / 2, 560);
 
       // Pin 1 gold triangle corner
       ctx.fillStyle = '#d97706';
       ctx.beginPath();
-      ctx.moveTo(34, h - 34);
-      ctx.lineTo(78, h - 34);
-      ctx.lineTo(34, h - 78);
+      ctx.moveTo(64, h - 64);
+      ctx.lineTo(152, h - 64);
+      ctx.lineTo(64, h - 152);
       ctx.closePath();
       ctx.fill();
     },
@@ -179,21 +187,23 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   );
 
   const cpuDie = makeCanvasTexture(
-    512,
-    512,
+    1024,
+    1024,
     (ctx, w, h) => {
-      // Iridescent silicon wafer backdrop
-      const grad = ctx.createLinearGradient(0, 0, w, h);
+      ctx.scale(2, 2);
+      const vw = 512;
+      const vh = 512;
+      const grad = ctx.createLinearGradient(0, 0, vw, vh);
       grad.addColorStop(0, '#0f172a');
       grad.addColorStop(0.5, '#1e293b');
       grad.addColorStop(1, '#09111e');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillRect(0, 0, vw, vh);
 
       // Outer border
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 4;
-      ctx.strokeRect(18, 18, w - 36, h - 36);
+      ctx.strokeRect(18, 18, vw - 36, vh - 36);
 
       // Draw 8 CPU cores (4 left, 4 right)
       const drawCore = (x: number, y: number, label: string) => {
@@ -220,10 +230,10 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
 
       for (let r = 0; r < 4; r++) {
         drawCore(36, 40 + r * 84, `CORE ${r}`);
-        drawCore(w - 201, 40 + r * 84, `CORE ${r + 4}`);
+        drawCore(vw - 201, 40 + r * 84, `CORE ${r + 4}`);
       }
 
-      // Shared L3 Cache & Control Unit strip down center
+      // Shared L3 Cache strip down center
       ctx.fillStyle = '#14532d';
       ctx.fillRect(212, 40, 88, 324);
       ctx.strokeStyle = '#10b981';
@@ -240,14 +250,14 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
 
       // Bottom I/O & Memory Controller bar
       ctx.fillStyle = '#4c1d95';
-      ctx.fillRect(36, 386, w - 72, 86);
+      ctx.fillRect(36, 386, vw - 72, 86);
       ctx.strokeStyle = '#a855f7';
       ctx.lineWidth = 2;
-      ctx.strokeRect(36, 386, w - 72, 86);
+      ctx.strokeRect(36, 386, vw - 72, 86);
       ctx.fillStyle = '#f3e8ff';
       ctx.textAlign = 'center';
       ctx.font = '600 17px "IBM Plex Mono", monospace';
-      ctx.fillText('MEMORY CTRL · CONTROL UNIT · PCIe', w / 2, 435);
+      ctx.fillText('MEMORY CTRL · CONTROL UNIT · PCIe', vw / 2, 435);
     },
     maxAnisotropy
   );
@@ -291,14 +301,15 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   );
 
   const ssdLabel = makeCanvasTexture(
-    512,
-    160,
-    (ctx, w, h) => {
+    1024,
+    320,
+    (ctx) => {
+      ctx.scale(2, 2);
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillRect(0, 0, 512, 160);
       ctx.strokeStyle = '#14b8a6';
       ctx.lineWidth = 4;
-      ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.strokeRect(8, 8, 496, 144);
 
       ctx.fillStyle = '#f8fafc';
       ctx.font = '700 28px "Outfit", sans-serif';
@@ -311,22 +322,23 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   );
 
   const hddPlatter = makeCanvasTexture(
-    512,
-    512,
-    (ctx, w, h) => {
-      const cx = w / 2;
-      const cy = h / 2;
-      const grad = ctx.createRadialGradient(cx, cy, 30, cx, cy, w / 2);
-      grad.addColorStop(0, '#e2e8f0');
+    1024,
+    1024,
+    (ctx) => {
+      ctx.scale(2, 2);
+      const cx = 256;
+      const cy = 256;
+      const grad = ctx.createRadialGradient(cx, cy, 30, cx, cy, 256);
+      grad.addColorStop(0, '#eef2f7');
       grad.addColorStop(0.5, '#cbd5e1');
-      grad.addColorStop(1, '#94a3b8');
+      grad.addColorStop(1, '#8b9ab0');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillRect(0, 0, 512, 512);
 
-      // Magnetic track rings & sector tick mark so rotation is clearly visible!
-      for (let r = 60; r < 245; r += 16) {
-        ctx.strokeStyle = r % 32 === 0 ? 'rgba(15, 23, 42, 0.25)' : 'rgba(15, 23, 42, 0.1)';
-        ctx.lineWidth = 1.5;
+      // Ultra-crisp magnetic track rings
+      for (let r = 56; r < 248; r += 10) {
+        ctx.strokeStyle = r % 20 === 0 ? 'rgba(15, 23, 42, 0.22)' : 'rgba(15, 23, 42, 0.08)';
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.stroke();
@@ -344,14 +356,15 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   );
 
   const psuPlate = makeCanvasTexture(
+    1024,
     512,
-    256,
-    (ctx, w, h) => {
+    (ctx) => {
+      ctx.scale(2, 2);
       ctx.fillStyle = '#111622';
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillRect(0, 0, 512, 256);
       ctx.strokeStyle = '#f97316';
       ctx.lineWidth = 4;
-      ctx.strokeRect(10, 10, w - 20, h - 20);
+      ctx.strokeRect(10, 10, 492, 236);
 
       ctx.fillStyle = '#f8fafc';
       ctx.font = '700 28px "Outfit", sans-serif';
@@ -361,9 +374,9 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
       ctx.font = '600 18px "IBM Plex Mono", monospace';
       ctx.fillText('AC INPUT: 100-240V ~ 50/60Hz', 30, 96);
 
-      ctx.strokeStyle = 'rgba(148,163,184,0.3)';
+      ctx.strokeStyle = 'rgba(148,163,184,0.35)';
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(30, 118, w - 60, 104);
+      ctx.strokeRect(30, 118, 452, 104);
 
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '500 17px "IBM Plex Mono", monospace';

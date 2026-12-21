@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { PartId } from '../data/computerParts';
 import { ProceduralTextureSet } from './proceduralTextures';
+import { attachLabelAnchor, DiagramLabelAnchor } from './labelProjector';
 
 export interface StandalonePartRig {
   root: THREE.Group;
+  labelAnchors: DiagramLabelAnchor[];
   update: (elapsed: number, delta: number, explode: number, paused: boolean) => void;
   dispose: () => void;
 }
@@ -73,6 +75,7 @@ export function buildStandalonePart(
   isSoftwareGl: boolean
 ): StandalonePartRig {
   const root = new THREE.Group();
+  const labelAnchors: DiagramLabelAnchor[] = [];
   const explodables: SubExplodable[] = [];
   const rotors: { obj: THREE.Object3D; axis: 'x' | 'y' | 'z'; speed: number }[] = [];
   const pulses: THREE.MeshStandardMaterial[] = [];
@@ -177,6 +180,19 @@ export function buildStandalonePart(
     rearIo.position.set(-0.96, 0.56, 0.18);
     addSub(rearIo, new THREE.Vector3(-0.45, 0, 0.3));
 
+    labelAnchors.push(
+      attachLabelAnchor(pcb, [0.7, -1.1, 0.05], 'pcb', '8-Layer ATX PCB', '#10B981'),
+      attachLabelAnchor(socket, [0, 0, 0.06], 'socket', 'CPU Socket', '#38BDF8'),
+      attachLabelAnchor(vrmLeft, [0, 0.25, 0.12], 'vrm-l', 'VRM Heatsink', '#cbd5e1'),
+      attachLabelAnchor(vrmTop, [0, 0.08, 0.1], 'vrm-t', 'Top VRM Sink', '#cbd5e1'),
+      attachLabelAnchor(dimmGroup, [0, 0.32, 0.06], 'dimm', 'DDR5 DIMM Slots', '#F59E0B'),
+      attachLabelAnchor(pcie, [-0.1, 0, 0.06], 'pcie', 'PCIe x16 Slot', '#A855F7'),
+      attachLabelAnchor(m2Shield, [0.15, 0, 0.05], 'm2', 'M.2 NVMe Shield', '#14B8A6'),
+      attachLabelAnchor(pchGroup, [0, -0.05, 0.08], 'pch', 'Chipset (PCH)', '#10B981'),
+      attachLabelAnchor(cmos, [0, 0, 0.05], 'cmos', 'CMOS Battery', '#94a3b8'),
+      attachLabelAnchor(rearIo, [0, 0.38, 0.1], 'rear-io', 'Rear I/O Ports', '#6366F1')
+    );
+
     root.rotation.x = -0.18;
   } else if (partId === 'cpu') {
     // Bottom gold contact pad matrix
@@ -230,6 +246,13 @@ export function buildStandalonePart(
     const ihs = new THREE.Mesh(tGeo(new THREE.BoxGeometry(1.26, 0.11, 1.26)), ihsMat);
     ihs.position.set(0, 0.18, 0);
     addSub(ihs, new THREE.Vector3(0, 0.95, 0));
+
+    labelAnchors.push(
+      attachLabelAnchor(ihs, [0.35, 0.08, 0.35], 'ihs', 'Nickel-Plated IHS', '#cbd5e1'),
+      attachLabelAnchor(dieMesh, [0, 0.08, 0.38], 'die', 'Silicon Die & Cores', '#38BDF8'),
+      attachLabelAnchor(substrate, [-0.62, 0.05, 0.52], 'sub', 'Substrate PCB', '#10B981'),
+      attachLabelAnchor(padGroup, [0.55, -0.02, 0.45], 'pads', 'Gold Contact Pads', '#eab308')
+    );
   } else if (partId === 'cooler') {
     // Copper Coldplate + 4 U-shaped heatpipes
     const baseGroup = new THREE.Group();
@@ -274,6 +297,14 @@ export function buildStandalonePart(
     fan.assembly.position.set(0.76, 0.12, 0);
     addSub(fan.assembly, new THREE.Vector3(0.7, 0, 0));
     rotors.push({ obj: fan.rotor, axis: 'z', speed: -10 });
+
+    labelAnchors.push(
+      attachLabelAnchor(coldplate, [0, -0.05, 0.46], 'coldplate', 'Copper Coldplate', '#d97745'),
+      attachLabelAnchor(baseGroup, [-0.42, 0.12, 0.32], 'pipes', 'Copper Heatpipes', '#d97745'),
+      attachLabelAnchor(finInst, [-0.55, 0.25, 0.48], 'fins', 'Aluminum Fin Stack', '#cbd5e1'),
+      attachLabelAnchor(cap, [0, 0.06, 0.45], 'cap', 'Top Anodized Cap', '#94a3b8'),
+      attachLabelAnchor(fan.assembly, [0, 0.55, 0.08], 'fan', 'PWM Cooling Fan', '#0EA5E9')
+    );
   } else if (partId === 'ram') {
     const barMat = tMat(
       new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.7 })
@@ -311,6 +342,15 @@ export function buildStandalonePart(
       const bar = new THREE.Mesh(tGeo(new THREE.BoxGeometry(2.34, 0.08, 0.09)), barMat);
       bar.position.set(0, 0.39, zShift);
       addSub(bar, new THREE.Vector3(0, 0.55, zShift * 0.5));
+
+      if (s === 1) {
+        labelAnchors.push(
+          attachLabelAnchor(bar, [-0.45, 0.06, 0.06], 'lightbar', 'Lightbar Diffuser', '#F59E0B'),
+          attachLabelAnchor(hsFront, [0.55, 0.1, 0.04], 'heatsink', 'Heatspreader', '#94a3b8'),
+          attachLabelAnchor(pcbGrp, [-0.35, -0.04, 0.06], 'dram', 'DRAM IC Chips', '#38BDF8'),
+          attachLabelAnchor(pins, [0.25, -0.03, 0.05], 'edge', '288-Pin Gold Edge', '#eab308')
+        );
+      }
     }
   } else if (partId === 'gpu') {
     // Top Backplate
@@ -372,6 +412,16 @@ export function buildStandalonePart(
       rotors.push({ obj: gFan.rotor, axis: 'z', speed: -11 });
     }
     addSub(shroudGrp, new THREE.Vector3(0, -0.82, 0));
+
+    labelAnchors.push(
+      attachLabelAnchor(backplate, [0.55, 0.06, 0.35], 'backplate', 'GPU Backplate', '#cbd5e1'),
+      attachLabelAnchor(gpuDie, [0, 0.04, 0.18], 'gpu-die', 'GPU Core Die', '#A855F7'),
+      attachLabelAnchor(pcbGrp, [0.26, 0.02, 0.34], 'vram', 'GDDR6X VRAM Chips', '#38BDF8'),
+      attachLabelAnchor(pcieEdge, [0, -0.04, -0.03], 'gpu-pcie', 'PCIe x16 Edge', '#eab308'),
+      attachLabelAnchor(finStack, [0.78, 0.02, 0.48], 'gpu-fins', 'Aluminum Fin Stack', '#94a3b8'),
+      attachLabelAnchor(shroudGrp, [0.42, -0.08, 0.5], 'gpu-fans', 'Triple Axial Fans', '#0EA5E9'),
+      attachLabelAnchor(bracket, [-0.04, 0.18, 0.32], 'gpu-io', 'DP / HDMI Bracket', '#6366F1')
+    );
   } else if (partId === 'ssd') {
     // M.2 2280 PCB + Gold M-Key Pins
     const pcbGrp = new THREE.Group();
@@ -404,6 +454,15 @@ export function buildStandalonePart(
     const labelPlate = new THREE.Mesh(tGeo(new THREE.BoxGeometry(2.15, 0.04, 0.66)), labelMat);
     labelPlate.position.set(0.05, 0.12, 0);
     addSub(labelPlate, new THREE.Vector3(0, 0.65, 0));
+
+    labelAnchors.push(
+      attachLabelAnchor(labelPlate, [0.35, 0.05, 0.25], 'ssd-hs', 'Graphene Heatspreader', '#cbd5e1'),
+      attachLabelAnchor(controller, [0, 0.06, 0.18], 'ssd-ctrl', 'NVMe Controller IC', '#14B8A6'),
+      attachLabelAnchor(dram, [0, 0.06, -0.18], 'ssd-dram', 'DRAM Cache IC', '#F59E0B'),
+      attachLabelAnchor(nand1, [0.25, 0.06, 0.22], 'ssd-nand', '3D NAND Flash', '#38BDF8'),
+      attachLabelAnchor(mKey, [-0.06, 0.04, 0.2], 'ssd-key', 'M-Key Gold Pins', '#eab308'),
+      attachLabelAnchor(pcb, [0.85, -0.04, 0.32], 'ssd-pcb', 'M.2 2280 PCB', '#94a3b8')
+    );
 
     root.rotation.x = 0.22;
   } else if (partId === 'hdd') {
@@ -458,6 +517,15 @@ export function buildStandalonePart(
     lid.position.set(0, 0.26, 0);
     lid.renderOrder = 10;
     addSub(lid, new THREE.Vector3(0, 0.95, 0));
+
+    labelAnchors.push(
+      attachLabelAnchor(lid, [0.55, 0.05, 0.55], 'hdd-lid', 'Clear Cover', '#cbd5e1'),
+      attachLabelAnchor(platter, [-0.28, 0.05, 0.35], 'hdd-platter', 'Magnetic Platter', '#FB7185'),
+      attachLabelAnchor(spindle, [0, 0.08, 0], 'hdd-spindle', 'Spindle Motor', '#94a3b8'),
+      attachLabelAnchor(armAssembly, [-0.15, 0.08, -0.1], 'hdd-arm', 'Actuator Arm', '#d97745'),
+      attachLabelAnchor(chassis, [-0.82, 0.05, 0.68], 'hdd-chassis', 'Aluminum Chassis', '#64748b'),
+      attachLabelAnchor(sataPcb, [0.3, -0.04, 0.45], 'hdd-pcb', 'SATA Controller PCB', '#10B981')
+    );
   } else if (partId === 'psu') {
     // Lower housing + Rear AC Switch + Modular Sockets
     const lowerBox = new THREE.Mesh(tGeo(new THREE.BoxGeometry(2.1, 0.55, 1.65)), chassisMat);
@@ -502,6 +570,15 @@ export function buildStandalonePart(
     topGrp.add(topShell, psuFan.assembly);
     addSub(topGrp, new THREE.Vector3(0, 0.85, 0));
     rotors.push({ obj: psuFan.rotor, axis: 'z', speed: -10 });
+
+    labelAnchors.push(
+      attachLabelAnchor(topGrp, [0.45, 0.14, 0.35], 'psu-fan', '120mm Cooling Fan', '#0EA5E9'),
+      attachLabelAnchor(transformer, [0, 0.26, 0.2], 'psu-tx', 'Copper Transformer', '#d97745'),
+      attachLabelAnchor(cap1, [0, 0.25, 0.12], 'psu-cap', 'Bulk Capacitors', '#cbd5e1'),
+      attachLabelAnchor(sink2, [0.25, 0.24, 0.08], 'psu-sink', 'Power Heatsink', '#94a3b8'),
+      attachLabelAnchor(ratingPlate, [0, 0.15, 0.04], 'psu-plate', 'Rating & Rails Plate', '#F97316'),
+      attachLabelAnchor(switchBtn, [-0.05, 0.08, 0.05], 'psu-ac', 'AC Switch & Inlet', '#F97316')
+    );
   } else {
     // Peripherals: Studio Monitor + Mechanical Keyboard + Optical Mouse on bench pad
     const deskPad = new THREE.Mesh(tGeo(new THREE.BoxGeometry(2.8, 0.05, 1.8)), chassisMat);
@@ -560,6 +637,13 @@ export function buildStandalonePart(
     wheel.position.set(0, 0.09, -0.06);
     mouseGrp.add(shell, wheel);
     addSub(mouseGrp, new THREE.Vector3(0.35, 0, 0.35));
+
+    labelAnchors.push(
+      attachLabelAnchor(monFrame, [0, 0.72, 0.05], 'per-mon', 'Studio Display Monitor', '#6366F1'),
+      attachLabelAnchor(standNeck, [0.12, -0.1, 0.08], 'per-stand', 'Monitor Stand', '#94a3b8'),
+      attachLabelAnchor(kbBase, [-0.15, 0.12, 0.18], 'per-kb', 'Mechanical Keyboard', '#38BDF8'),
+      attachLabelAnchor(mouseGrp, [0, 0.18, 0], 'per-mouse', 'Optical Mouse', '#F59E0B')
+    );
   }
 
   let currentExplode = 0;
@@ -594,5 +678,5 @@ export function buildStandalonePart(
     mats.forEach((m) => m.dispose());
   };
 
-  return { root, update, dispose };
+  return { root, labelAnchors, update, dispose };
 }

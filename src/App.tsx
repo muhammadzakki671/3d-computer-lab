@@ -9,6 +9,7 @@ import { AboutSection } from './components/AboutSection';
 import { PartSoloModal } from './components/PartSoloModal';
 import { OpeningLogoIntro } from './components/OpeningLogoIntro';
 import { OwnerTrafficModal } from './components/OwnerTrafficModal';
+import { PartWorkingsStrip } from './components/PartWorkingsStrip';
 import { auth, isVerifiedOwner, signOutOwner } from './lib/firebase';
 import {
   fetchPublicSiteConfig,
@@ -147,6 +148,15 @@ export default function App() {
           cpuCutaway={cpuCutaway}
           onToggleCpuCutaway={() => setCpuCutaway((c) => !c)}
           tourActive={tourActive}
+        />
+
+        <PartWorkingsStrip
+          selectedPart={selectedPart}
+          onSelectPart={(id) => {
+            handleSelectPart(id);
+            setFlowMode(PARTS_BY_ID[id].recommendedFlow);
+          }}
+          onOpenSoloPart={handleOpenSoloPart}
         />
 
         <ComponentCatalog

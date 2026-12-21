@@ -22,7 +22,7 @@ export const Navbar: React.FC<NavbarProps> = ({ tourActive, onToggleTour }) => {
             animated
             className="transition-transform duration-200 ease-out group-hover:scale-105"
           />
-          <span className="font-display text-lg font-bold tracking-tight text-slate-50">
+          <span className="font-display text-lg font-extrabold tracking-tight text-white">
             3D Computer Lab
           </span>
         </a>

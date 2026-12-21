@@ -85,15 +85,14 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({ onSyncLabF
     <section id="how-it-works" className="py-20 border-b border-slate-800/80 bg-[#0d121c]">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
         <div className="max-w-2xl">
-          <p className="text-xs font-mono text-sky-400 tracking-wide">
-            System Architecture · Data &amp; Power Flow
+          <p className="text-xs font-mono font-semibold text-sky-400 tracking-wide">
+            Data &amp; Power Flow
           </p>
-          <h2 className="font-display text-3xl sm:text-4xl font-bold text-white mt-2 text-balance">
-            How Every Part Works Together
+          <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-white mt-2.5 text-balance leading-tight">
+            How Every Part <span className="heading-highlight-sky">Works Together</span>
           </h2>
           <p className="mt-3 text-slate-300 text-base leading-relaxed">
-            Explore the five core operational stages of a personal computer and compare how fast
-            data travels across the memory hierarchy.
+            Follow these 5 simple steps to see how data and power move inside a computer.
           </p>
         </div>
 
@@ -123,7 +122,7 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({ onSyncLabF
                       >
                         {stage.step}
                       </span>
-                      <h3 className="font-display text-base sm:text-lg font-semibold text-white">
+                      <h3 className="font-display text-base sm:text-lg font-extrabold text-white">
                         {stage.title}
                       </h3>
                     </div>
@@ -168,11 +167,11 @@ export const HowItWorksSection: React.FC<HowItWorksSectionProps> = ({ onSyncLabF
           <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-[#0b0f17] p-6">
             <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-800/80">
               <div>
-                <h3 className="font-display text-lg font-semibold text-white">
-                  Computer Memory Hierarchy
+                <h3 className="subheading-highlight">
+                  Memory Speed Order
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Fastest &amp; smallest at top · Largest &amp; persistent at bottom
+                <p className="text-xs text-slate-300 mt-2">
+                  Fastest at the top · Largest storage at the bottom
                 </p>
               </div>
               <span className="font-mono text-xs text-sky-400 tabular-nums">

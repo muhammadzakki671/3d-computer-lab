@@ -80,7 +80,7 @@ export const PartSoloModal: React.FC<PartSoloModalProps> = ({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.22;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 3));
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -121,7 +121,8 @@ export const PartSoloModal: React.FC<PartSoloModalProps> = ({
     const key = new THREE.DirectionalLight(0xfff7ed, 2.4);
     key.position.set(4.5, 6.0, 5.0);
     key.castShadow = !isSoftwareGl;
-    key.shadow.mapSize.set(2048, 2048);
+    const shadowSize = isSoftwareGl ? 1024 : Math.min(4096, renderer.capabilities.maxTextureSize);
+    key.shadow.mapSize.set(shadowSize, shadowSize);
     const rim = new THREE.DirectionalLight(0x38bdf8, 1.35);
     rim.position.set(-4.5, 3.5, -4.5);
     const fill = new THREE.DirectionalLight(0xe0f2fe, 0.65);
@@ -129,7 +130,8 @@ export const PartSoloModal: React.FC<PartSoloModalProps> = ({
     scene.add(hemi, key, rim, fill);
 
     const textures = createProceduralTextures(
-      isSoftwareGl ? 1 : renderer.capabilities.getMaxAnisotropy()
+      isSoftwareGl ? 1 : renderer.capabilities.getMaxAnisotropy(),
+      !isSoftwareGl
     );
     const rig = buildStandalonePart(partId, textures, isSoftwareGl);
     scene.add(rig.root);
@@ -285,8 +287,9 @@ export const PartSoloModal: React.FC<PartSoloModalProps> = ({
               <span aria-hidden="true">·</span>
               <span>Separate 3D Component Diagram</span>
             </div>
-            <h2 className="font-display text-lg sm:text-xl font-bold text-white truncate">
-              {part.name}
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-white truncate mt-1">
+              <span className="heading-highlight-gold">{part.shortName}</span>{' '}
+              <span>{part.name.replace(part.shortName, '').trim()}</span>
             </h2>
           </div>
 
@@ -339,10 +342,10 @@ export const PartSoloModal: React.FC<PartSoloModalProps> = ({
           })}
         </div>
 
-        {/* Body: Standalone 3D Stage (Left) + Sub-Components & Workings (Right) */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12">
+        {/* Body: Full-Width 3D Diagram (Top) + Only Component Functions (Bottom) */}
+        <div className="flex-1 min-h-0 flex flex-col">
           {/* 3D Canvas Stage */}
-          <div className="lg:col-span-7 relative min-h-[300px] bg-[#090e17] border-b lg:border-b-0 lg:border-r border-slate-800 overflow-hidden">
+          <div className="relative flex-1 min-h-[280px] bg-[#090e17] border-b border-slate-800 overflow-hidden">
             <div ref={mountRef} className="w-full h-full" />
 
             {/* Crisp 3D-Projected Sub-Part Name Labels & Leader Lines */}
@@ -470,68 +473,27 @@ export const PartSoloModal: React.FC<PartSoloModalProps> = ({
             </div>
           </div>
 
-          {/* Simple Bullet-Point Function & Working Panel */}
-          <div className="lg:col-span-5 p-5 overflow-y-auto space-y-5 bg-[#0b0f17]">
-            <div>
-              <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-slate-400">
-                Function Introduction
+          {/* ONLY This Component's Functions Beneath the 3D Diagram */}
+          <div className="shrink-0 max-h-[38%] overflow-y-auto px-5 py-4 bg-[#0d121c]">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <h3 className="font-display text-lg sm:text-xl font-extrabold text-white leading-tight">
+                <span className="heading-highlight-gold">{part.shortName}</span>{' '}
+                <span>Functions</span>
               </h3>
-              <ul className="mt-2.5 space-y-2 text-sm text-slate-200 leading-relaxed">
-                <li className="flex items-start gap-2">
-                  <span
-                    className="w-1.5 h-1.5 rounded-full mt-2 shrink-0"
-                    style={{ backgroundColor: part.accentHex }}
-                    aria-hidden="true"
-                  />
-                  <span>{part.tagline}</span>
+            </div>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {part.functions.map((fnText, i) => (
+                <li
+                  key={i}
+                  className="flex items-start gap-2.5 rounded-xl border border-slate-800 bg-[#0b0f17] px-3.5 py-2.5 text-sm text-slate-100 leading-relaxed"
+                >
+                  <span className="font-mono text-xs font-bold tabular-nums mt-0.5 shrink-0 px-2 py-0.5 rounded bg-sky-500/15 text-sky-300">
+                    0{i + 1}
+                  </span>
+                  <span className="font-medium">{fnText}</span>
                 </li>
-                {part.specs.map((s) => (
-                  <li key={s.label} className="flex items-start gap-2 text-slate-300">
-                    <span
-                      className="w-1.5 h-1.5 rounded-full mt-2 shrink-0 bg-slate-500"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      <strong className="text-white font-medium">{s.label}:</strong>{' '}
-                      <span className="font-mono text-xs text-slate-200">{s.value}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="pt-4 border-t border-slate-800/80">
-              <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-slate-400">
-                How It Works
-              </h3>
-              <ol className="mt-2.5 space-y-2.5">
-                {part.howItWorks.map((step, i) => (
-                  <li key={i} className="flex items-start gap-2.5 text-sm text-slate-300">
-                    <span
-                      className="font-mono text-xs font-semibold tabular-nums mt-0.5 shrink-0"
-                      style={{ color: part.accentHex }}
-                    >
-                      0{i + 1}.
-                    </span>
-                    <span className="leading-relaxed">{step}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-
-            <div className="pt-4 border-t border-slate-800/80">
-              <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-slate-400">
-                Sub-Parts Shown in 3D
-              </h3>
-              <ul className="mt-2.5 space-y-2">
-                {part.subparts.map((sub) => (
-                  <li key={sub.name} className="text-xs text-slate-300 leading-snug">
-                    <strong className="text-white font-semibold">{sub.name}:</strong>{' '}
-                    {sub.function}
-                  </li>
-                ))}
-              </ul>
-            </div>
+              ))}
+            </ul>
           </div>
         </div>
       </div>

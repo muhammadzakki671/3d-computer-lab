@@ -37,26 +37,34 @@ export interface ProceduralTextureSet {
   dispose: () => void;
 }
 
-export function createProceduralTextures(maxAnisotropy: number): ProceduralTextureSet {
+export function createProceduralTextures(
+  maxAnisotropy: number,
+  enable4K = false
+): ProceduralTextureSet {
+  const m = enable4K ? 2 : 1;
+
   const motherboard = makeCanvasTexture(
-    1024,
-    1024,
+    1024 * m * (enable4K ? 2 : 1),
+    1024 * m * (enable4K ? 2 : 1),
     (ctx, w, h) => {
+      if (enable4K) ctx.scale(4, 4);
+      const vw = enable4K ? 1024 : w;
+      const vh = enable4K ? 1024 : h;
       // Matte dark charcoal-emerald fiberglass PCB base
       ctx.fillStyle = '#111923';
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillRect(0, 0, vw, vh);
 
       // Subtle woven fiberglass micro-pattern
       ctx.strokeStyle = 'rgba(255,255,255,0.025)';
       ctx.lineWidth = 1;
-      for (let i = 0; i < w; i += 16) {
+      for (let i = 0; i < 1024; i += 16) {
         ctx.beginPath();
         ctx.moveTo(i, 0);
-        ctx.lineTo(i, h);
+        ctx.lineTo(i, 1024);
         ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(0, i);
-        ctx.lineTo(w, i);
+        ctx.lineTo(1024, i);
         ctx.stroke();
       }
 
@@ -140,46 +148,49 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   );
 
   const cpuIhs = makeCanvasTexture(
-    1024,
-    1024,
-    (ctx, w, h) => {
-      const grad = ctx.createLinearGradient(0, 0, w, h);
+    1024 * m,
+    1024 * m,
+    (ctx) => {
+      if (enable4K) ctx.scale(2, 2);
+      const vw = 1024;
+      const vh = 1024;
+      const grad = ctx.createLinearGradient(0, 0, vw, vh);
       grad.addColorStop(0, '#cfd8e3');
       grad.addColorStop(0.5, '#f1f5f9');
       grad.addColorStop(1, '#aeb9c7');
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillRect(0, 0, vw, vh);
 
       // Fine brushed nickel horizontal lines
       ctx.strokeStyle = 'rgba(15, 23, 42, 0.045)';
       ctx.lineWidth = 1;
-      for (let y = 0; y < h; y += 3) {
+      for (let y = 0; y < vh; y += 3) {
         ctx.beginPath();
         ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
+        ctx.lineTo(vw, y);
         ctx.stroke();
       }
 
       // Crisp chamfer border
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
       ctx.lineWidth = 6;
-      ctx.strokeRect(18, 18, w - 36, h - 36);
+      ctx.strokeRect(18, 18, vw - 36, vh - 36);
 
       // Laser-etched HD markings
       ctx.fillStyle = '#1e293b';
       ctx.textAlign = 'center';
       ctx.font = '700 56px "Outfit", sans-serif';
-      ctx.fillText('3D LAB CORE', w / 2, 380);
+      ctx.fillText('3D LAB CORE', vw / 2, 380);
       ctx.font = '500 40px "IBM Plex Mono", monospace';
-      ctx.fillText('64-BIT · 8 CORES', w / 2, 480);
-      ctx.fillText('5.4 GHz · L3 32MB', w / 2, 560);
+      ctx.fillText('64-BIT · 8 CORES', vw / 2, 480);
+      ctx.fillText('5.4 GHz · L3 32MB', vw / 2, 560);
 
       // Pin 1 gold triangle corner
       ctx.fillStyle = '#d97706';
       ctx.beginPath();
-      ctx.moveTo(64, h - 64);
-      ctx.lineTo(152, h - 64);
-      ctx.lineTo(64, h - 152);
+      ctx.moveTo(64, vh - 64);
+      ctx.lineTo(152, vh - 64);
+      ctx.lineTo(64, vh - 152);
       ctx.closePath();
       ctx.fill();
     },
@@ -187,10 +198,10 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   );
 
   const cpuDie = makeCanvasTexture(
-    1024,
-    1024,
-    (ctx, w, h) => {
-      ctx.scale(2, 2);
+    1024 * m,
+    1024 * m,
+    (ctx) => {
+      ctx.scale(enable4K ? 4 : 2, enable4K ? 4 : 2);
       const vw = 512;
       const vh = 512;
       const grad = ctx.createLinearGradient(0, 0, vw, vh);
@@ -263,11 +274,14 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   );
 
   const gpuBackplate = makeCanvasTexture(
-    1024,
-    384,
-    (ctx, w, h) => {
+    1024 * m,
+    384 * m,
+    (ctx) => {
+      if (enable4K) ctx.scale(2, 2);
+      const vw = 1024;
+      const vh = 384;
       ctx.fillStyle = '#181e29';
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillRect(0, 0, vw, vh);
 
       // Diagonal brushed vents on right third
       ctx.fillStyle = '#090d14';
@@ -276,8 +290,8 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
         const x = 670 + i * 32;
         ctx.moveTo(x, 45);
         ctx.lineTo(x + 18, 45);
-        ctx.lineTo(x - 10, h - 45);
-        ctx.lineTo(x - 28, h - 45);
+        ctx.lineTo(x - 10, vh - 45);
+        ctx.lineTo(x - 28, vh - 45);
         ctx.closePath();
         ctx.fill();
       }
@@ -286,8 +300,8 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
       ctx.strokeStyle = '#a855f7';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(48, h - 64);
-      ctx.lineTo(580, h - 64);
+      ctx.moveTo(48, vh - 64);
+      ctx.lineTo(580, vh - 64);
       ctx.stroke();
 
       ctx.fillStyle = '#e2e8f0';
@@ -301,10 +315,10 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   );
 
   const ssdLabel = makeCanvasTexture(
-    1024,
-    320,
+    1024 * m,
+    320 * m,
     (ctx) => {
-      ctx.scale(2, 2);
+      ctx.scale(enable4K ? 4 : 2, enable4K ? 4 : 2);
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, 0, 512, 160);
       ctx.strokeStyle = '#14b8a6';
@@ -322,10 +336,10 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   );
 
   const hddPlatter = makeCanvasTexture(
-    1024,
-    1024,
+    1024 * m,
+    1024 * m,
     (ctx) => {
-      ctx.scale(2, 2);
+      ctx.scale(enable4K ? 4 : 2, enable4K ? 4 : 2);
       const cx = 256;
       const cy = 256;
       const grad = ctx.createRadialGradient(cx, cy, 30, cx, cy, 256);
@@ -356,10 +370,10 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   );
 
   const psuPlate = makeCanvasTexture(
-    1024,
-    512,
+    1024 * m,
+    512 * m,
     (ctx) => {
-      ctx.scale(2, 2);
+      ctx.scale(enable4K ? 4 : 2, enable4K ? 4 : 2);
       ctx.fillStyle = '#111622';
       ctx.fillRect(0, 0, 512, 256);
       ctx.strokeStyle = '#f97316';
@@ -388,9 +402,12 @@ export function createProceduralTextures(maxAnisotropy: number): ProceduralTextu
   );
 
   const monitorScreen = makeCanvasTexture(
-    1024,
-    576,
-    (ctx, w, h) => {
+    1024 * m,
+    576 * m,
+    (ctx) => {
+      if (enable4K) ctx.scale(2, 2);
+      const w = 1024;
+      const h = 576;
       ctx.fillStyle = '#09101c';
       ctx.fillRect(0, 0, w, h);
 

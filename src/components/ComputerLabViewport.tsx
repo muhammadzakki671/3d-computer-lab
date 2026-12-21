@@ -195,7 +195,7 @@ export const ComputerLabViewport: React.FC<ComputerLabViewportProps> = ({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 3));
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -255,7 +255,8 @@ export const ComputerLabViewport: React.FC<ComputerLabViewportProps> = ({
     const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.35);
     keyLight.position.set(5.5, 7.5, 6.0);
     keyLight.castShadow = !isSoftwareGl;
-    keyLight.shadow.mapSize.set(2048, 2048);
+    const shadowSize = isSoftwareGl ? 1024 : Math.min(4096, renderer.capabilities.maxTextureSize);
+    keyLight.shadow.mapSize.set(shadowSize, shadowSize);
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 22;
     keyLight.shadow.camera.left = -6;
@@ -283,7 +284,8 @@ export const ComputerLabViewport: React.FC<ComputerLabViewportProps> = ({
     }
 
     const textures = createProceduralTextures(
-      isSoftwareGl ? 1 : renderer.capabilities.getMaxAnisotropy()
+      isSoftwareGl ? 1 : renderer.capabilities.getMaxAnisotropy(),
+      !isSoftwareGl
     );
     const rig = buildComputerRig(textures, isSoftwareGl);
     rigRef.current = rig;

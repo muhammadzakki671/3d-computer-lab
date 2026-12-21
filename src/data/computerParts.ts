@@ -29,6 +29,7 @@ export interface ComputerPartInfo {
   category: string;
   accentHex: string;
   tagline: string;
+  functions: string[];
   overview: string;
   howItWorks: string[];
   subparts: PartSubcomponent[];
@@ -46,6 +47,12 @@ export const COMPUTER_PARTS: ComputerPartInfo[] = [
     category: 'System Overview',
     accentHex: '#38BDF8',
     tagline: 'How input, processing, memory, storage, power, and output operate as one unified machine.',
+    functions: [
+      'Takes user commands from the keyboard and mouse.',
+      'Processes data and runs programs using the CPU, RAM, and GPU.',
+      'Saves files safely on the SSD and Hard Drive.',
+      'Powers all hardware from the PSU and displays output on the monitor.',
+    ],
     overview:
       'A modern desktop computer routes electrical power from the PSU to every circuit, fetches instructions from storage into RAM, executes billions of calculations per second inside the CPU and GPU, and renders results onto your display.',
     howItWorks: [
@@ -77,6 +84,12 @@ export const COMPUTER_PARTS: ComputerPartInfo[] = [
     category: 'Interconnect Backbone',
     accentHex: '#10B981',
     tagline: 'The multi-layer printed circuit board that unites power delivery, data buses, and expansion slots.',
+    functions: [
+      'Connects the CPU, RAM, GPU, storage drives, and external ports together.',
+      'Delivers clean, regulated electrical power to every chip and slot.',
+      'Carries high-speed data signals through copper PCB pathways.',
+      'Stores BIOS/UEFI startup settings using the CMOS battery.',
+    ],
     overview:
       'The motherboard is the central nervous system of a computer. Built from 6 to 12 stacked fiberglass and copper layers, it delivers clean power via VRMs and synchronizes data pathways between the CPU, RAM, GPU, storage, and external ports.',
     howItWorks: [
@@ -108,6 +121,12 @@ export const COMPUTER_PARTS: ComputerPartInfo[] = [
     category: 'Primary Compute Engine',
     accentHex: '#38BDF8',
     tagline: 'Billions of microscopic transistors executing the Fetch–Decode–Execute instruction cycle.',
+    functions: [
+      'Acts as the main brain that runs the operating system and apps.',
+      'Performs math, logic, and decision-making inside its ALU.',
+      'Controls and coordinates timing across all connected hardware.',
+      'Stores active instructions briefly in ultra-fast on-chip cache.',
+    ],
     overview:
       'Often called the brain of the computer, the CPU runs operating system logic, math, branching decisions, and hardware coordination. Under its nickel-plated copper heat spreader lies a silicon die containing processor cores, ALUs, registers, and ultra-fast SRAM cache.',
     howItWorks: [
@@ -139,6 +158,12 @@ export const COMPUTER_PARTS: ComputerPartInfo[] = [
     category: 'Thermal Dissipation',
     accentHex: '#0EA5E9',
     tagline: 'Phase-change copper heatpipes and fin stacks carrying processor heat into moving air.',
+    functions: [
+      'Absorbs heat straight off the CPU surface through the copper base.',
+      'Moves heat rapidly up into aluminum fins using sealed heatpipes.',
+      'Blows cool air through the fin stack with a speed-controlled fan.',
+      'Prevents overheating so the CPU stays fast and safe.',
+    ],
     overview:
       'Because a CPU concentrates over 120–250 watts of thermal energy into a thumbnail-sized silicon die, a dedicated cooler is vital. Copper heatpipes vaporize internal working fluid at the base, carry heat up to dozens of aluminum fins, and condense it as a PWM fan pushes cool air through.',
     howItWorks: [
@@ -170,6 +195,12 @@ export const COMPUTER_PARTS: ComputerPartInfo[] = [
     category: 'Volatile Working Memory',
     accentHex: '#F59E0B',
     tagline: 'Ultra-fast volatile workspace holding active applications and data for instant CPU access.',
+    functions: [
+      'Temporarily holds running apps, open tabs, and active data.',
+      'Gives the CPU instant read/write access in nanoseconds.',
+      'Speeds up multitasking using two matched dual-channel sticks.',
+      'Clears its data automatically whenever the computer shuts down.',
+    ],
     overview:
       'Random Access Memory (RAM) bridges the massive speed gap between the CPU and permanent drives. Each DRAM chip stores bits inside microscopic capacitor-transistor cells that can be read or written in nanoseconds—losing data only when power turns off.',
     howItWorks: [
@@ -201,6 +232,12 @@ export const COMPUTER_PARTS: ComputerPartInfo[] = [
     category: 'Parallel Graphics & AI',
     accentHex: '#A855F7',
     tagline: 'Thousands of parallel shader cores transforming 3D geometry, textures, and AI matrices.',
+    functions: [
+      'Creates images, video, and smooth 3D graphics for the screen.',
+      'Runs thousands of small math calculations at the same time.',
+      'Holds textures and finished video frames inside fast VRAM.',
+      'Sends the final picture to your monitor over HDMI or DisplayPort.',
+    ],
     overview:
       'While a CPU excels at complex sequential tasks with a few fast cores, a GPU packs thousands of smaller arithmetic cores built for massive parallelism. It renders 3D triangles, lighting, shaders, and video frames into high-speed VRAM before scanning them to your display.',
     howItWorks: [
@@ -232,6 +269,12 @@ export const COMPUTER_PARTS: ComputerPartInfo[] = [
     category: 'Non-Volatile Flash Storage',
     accentHex: '#14B8A6',
     tagline: 'Pure silicon flash storage reading and writing gigabytes per second with zero moving parts.',
+    functions: [
+      'Stores the operating system, programs, and files permanently.',
+      'Loads Windows, apps, and games rapidly using PCIe lanes.',
+      'Saves data in flash chips with zero spinning parts or noise.',
+      'Keeps files safe even when the computer is completely turned off.',
+    ],
     overview:
       'Unlike spinning mechanical disks, an NVMe M.2 SSD stores operating systems, games, and files in microscopic 3D NAND flash memory cells. Plugged straight into the motherboard PCIe bus, it eliminates SATA bottlenecks with multi-gigabyte-per-second throughput.',
     howItWorks: [
@@ -263,6 +306,12 @@ export const COMPUTER_PARTS: ComputerPartInfo[] = [
     category: 'Magnetic Mass Storage',
     accentHex: '#FB7185',
     tagline: 'Precision spinning magnetic platters and flying read/write heads for high-capacity archiving.',
+    functions: [
+      'Stores large amounts of photos, videos, and backup files permanently.',
+      'Spins magnetic platters at high speed to reach stored data.',
+      'Moves a tiny read/write head across tracks to read and write bits.',
+      'Sends stored files to the motherboard over a SATA cable.',
+    ],
     overview:
       'Hard Disk Drives store vast archives using magnetism rather than trapped electrons. Inside a sealed aluminum chamber (shown with a clear inspection cover here), polished glass/aluminum platters spin at 7,200 RPM while a voice-coil actuator positions microscopic magnetic heads nanometers above the surface.',
     howItWorks: [
@@ -294,6 +343,12 @@ export const COMPUTER_PARTS: ComputerPartInfo[] = [
     category: 'Power Conversion & Regulation',
     accentHex: '#F97316',
     tagline: 'Converts high-voltage wall AC into tightly regulated 12V, 5V, and 3.3V DC power rails.',
+    functions: [
+      'Converts high-voltage wall AC power into safe low-voltage DC power.',
+      'Supplies steady +12V, +5V, and +3.3V rails to every computer part.',
+      'Protects hardware from power surges, short circuits, and overheating.',
+      'Cools its internal circuits with a built-in intake fan.',
+    ],
     overview:
       'Computer silicon cannot survive raw 120V/240V alternating current from a wall outlet. The PSU rectifies AC into high-voltage DC, switches it at high frequency across isolation transformers, and filters it into ultra-clean 12V (CPU/GPU/motors), 5V (USB/logic), and 3.3V (SSD/RAM/chipset) rails.',
     howItWorks: [
@@ -325,6 +380,12 @@ export const COMPUTER_PARTS: ComputerPartInfo[] = [
     category: 'Enclosure & Human Interface',
     accentHex: '#6366F1',
     tagline: 'Structural airflow enclosure paired with keyboard, mouse, and monitor human-computer I/O.',
+    functions: [
+      'Holds and protects all internal hardware inside a metal frame.',
+      'Guides cool air in the front and warm air out the back.',
+      'Accepts typing and pointer movement from the keyboard and mouse.',
+      'Displays clear visuals and text on the studio monitor.',
+    ],
     overview:
       'A computer only becomes useful when humans can interact with it. The PC chassis shields sensitive electronics, channels cooling airflow front-to-back, and grounds components, while peripherals close the Input → Process → Output loop via USB and DisplayPort.',
     howItWorks: [

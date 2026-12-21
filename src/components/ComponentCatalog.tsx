@@ -127,15 +127,14 @@ export const ComponentCatalog: React.FC<ComponentCatalogProps> = ({
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-slate-800/80">
           <div className="max-w-2xl">
-            <p className="text-xs font-mono text-sky-400 tracking-wide">
-              Hardware Reference · 09 Subsystems
+            <p className="text-xs font-mono font-semibold text-sky-400 tracking-wide">
+              All 9 Computer Parts
             </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-white mt-2 text-balance">
-              Every Part of a Computer &amp; How It Works
+            <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-white mt-2.5 text-balance leading-tight">
+              Every <span className="heading-highlight-gold">Computer Part</span> &amp; How It Works
             </h2>
             <p className="mt-3 text-slate-300 text-base leading-relaxed">
-              Every computer component below can be inspected separately in its own 360° 3D diagram
-              with explodable sub-layers, or viewed in context inside the complete PC tower above.
+              Click any part below to open its separate 3D model or jump right to it inside the full computer.
             </p>
           </div>
 
@@ -194,7 +193,7 @@ export const ComponentCatalog: React.FC<ComponentCatalogProps> = ({
                           <span aria-hidden="true">·</span>
                           <span style={{ color: part.accentHex }}>{part.category}</span>
                         </div>
-                        <h3 className="font-display text-xl font-semibold text-white mt-1">
+                        <h3 className="font-display text-xl font-extrabold text-white mt-1 leading-snug">
                           {part.name}
                         </h3>
                       </div>
@@ -204,7 +203,7 @@ export const ComponentCatalog: React.FC<ComponentCatalogProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenSoloPart(part.id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <Box className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Separate 3D</span>
@@ -220,17 +219,19 @@ export const ComponentCatalog: React.FC<ComponentCatalogProps> = ({
                     </div>
                   </div>
 
-                  <p className="mt-4 text-sm text-slate-300 leading-relaxed">{part.overview}</p>
+                  <p className="mt-4 text-[15px] font-medium text-slate-200 leading-relaxed">
+                    {part.tagline}
+                  </p>
 
                   {/* Step-by-Step Inner Workings */}
                   <div className="mt-5 pt-4 border-t border-slate-800/80">
-                    <h4 className="text-xs font-mono font-semibold text-slate-400 tracking-wide">
-                      Internal Working Mechanism
+                    <h4 className="subheading-highlight-sky">
+                      How It Works
                     </h4>
-                    <ol className="mt-2.5 space-y-2">
+                    <ol className="mt-3 space-y-2">
                       {part.howItWorks.map((step, sIdx) => (
-                        <li key={sIdx} className="flex items-start gap-2.5 text-sm text-slate-300">
-                          <span className="font-mono text-xs text-sky-400 tabular-nums mt-0.5 shrink-0">
+                        <li key={sIdx} className="flex items-start gap-2.5 text-sm text-slate-200">
+                          <span className="font-mono text-xs font-bold text-amber-300 tabular-nums mt-0.5 shrink-0">
                             0{sIdx + 1}.
                           </span>
                           <span className="leading-relaxed">{step}</span>
@@ -241,14 +242,14 @@ export const ComponentCatalog: React.FC<ComponentCatalogProps> = ({
 
                   {/* Key Sub-Parts */}
                   <div className="mt-5 pt-4 border-t border-slate-800/80">
-                    <h4 className="text-xs font-mono font-semibold text-slate-400 tracking-wide">
-                      3D Diagram Sub-Components
+                    <h4 className="subheading-highlight">
+                      Key Parts Inside
                     </h4>
-                    <dl className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2.5">
+                    <dl className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2.5">
                       {part.subparts.map((sub) => (
                         <div key={sub.name}>
-                          <dt className="text-xs font-semibold text-slate-100">{sub.name}</dt>
-                          <dd className="text-xs text-slate-400 leading-snug mt-0.5">
+                          <dt className="text-xs font-bold text-white">{sub.name}</dt>
+                          <dd className="text-xs text-slate-300 leading-snug mt-0.5">
                             {sub.function}
                           </dd>
                         </div>
